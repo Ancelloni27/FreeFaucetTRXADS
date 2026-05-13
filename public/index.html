@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRX Faucet — Claim Free TRON</title>
+
+  <!-- hCaptcha -->
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <!--
+  ════════════════════════════════════════════════════════════════
+  AD NETWORKS — GUIA DE CONFIGURAÇÃO
+  ════════════════════════════════════════════════════════════════
+
+  1. A-ADS (a-ads.com) — Banner crypto, SEM aprovação, paga BTC
+     → a-ads.com → Log In → "New Ad Unit" → escolhe tamanho
+     → Copia o número do iframe src gerado (ex: //a-ads.com/2345678)
+     → Substitui XXXXXXX (topo), YYYYYYY (meio), ZZZZZZZ (rodapé)
+     → Cria 3 Ad Units separados: 728x90, 300x250, 728x90
+
+  2. ADMAVEN (admaven.com) — Popunder, 1x/sessão, alto CPM
+     → admaven.com → Sign Up como Publisher
+     → "My Sites" → "Add Site" → aprovação rápida
+     → "Ad Codes" → "Popunder" → copia o script
+     → Cola no lugar indicado com [ADMAVEN] abaixo
+
+  3. HILLTOPADS (hilltopads.com) — Banner in-page push
+     → hilltopads.com → Sign Up Publisher
+     → "Add Zone" → "In-Page Push" → copia o script
+     → Cola no lugar indicado com [HILLTOPADS] abaixo
+
+  4. CPALEAD (cpalead.com) — Offerwall (usuário faz tarefas e ganha)
+     → cpalead.com → Sign Up Publisher → Dashboard
+     → "Publisher Tools" → "Offerwall" → pega a URL embed
+     → Substitui SEU_ID_CPALEAD abaixo
+
+  5. ADGATE MEDIA (adgatemedia.com) — Offerwall alternativo
+     → adgatemedia.com → Sign Up Publisher
+     → "Offerwall" → "Embed" → pega a URL
+     → Substitui SEU_ID_ADGATE abaixo
+
+  ════════════════════════════════════════════════════════════════
+  RESUMO DO QUE MUDAR NESSE ARQUIVO:
+  - XXXXXXX → ID do Ad Unit A-ads (banner topo 728x90)
+  - YYYYYYY → ID do Ad Unit A-ads (banner meio 300x250)
+  - ZZZZZZZ → ID do Ad Unit A-ads (banner rodapé 728x90)
+  - [ADMAVEN SCRIPT] → script tag do AdMaven
+  - [HILLTOPADS SCRIPT] → script tag do Hilltopads
+  - SEU_ID_CPALEAD → seu Publisher ID no CPALead
+  - SEU_ID_ADGATE → seu Publisher ID no AdGate
+  ════════════════════════════════════════════════════════════════
+  -->
+
+  <style>
+    :root {
+      --bg:        #0a0a0c;
+      --surface:   #111116;
+      --border:    #1f1f2e;
+      --accent:    #e8003d;
+      --accent2:   #ff3864;
+      --dim:       #3a3a50;
+      --muted:     #6b6b85;
+      --text:      #e2e2f0;
+      --text-soft: #9090aa;
+      --mono:      'Share Tech Mono', monospace;
+      --sans:      'Barlow', sans-serif;
+      --radius:    4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(232,0,61,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      padding: 24px 20px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ─── Ads ────────────────────────────────────────────── */
+    .ad-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .ad-label { font-family: var(--mono); font-size: 9px; color: var(--dim); letter-spacing: 2px; }
+    .ad-block { display: flex; justify-content: center; width: 100%; overflow: hidden; }
+    .ad-block iframe { display: block; border: none; max-width: 100%; }
+
+    /* ─── Header ─────────────────────────────────────────── */
+    header { text-align: center; padding-top: 8px; }
+
+    .logo-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 8vw, 56px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--text-soft);
+      font-family: var(--mono);
+    }
+
+    /* ─── Stats ──────────────────────────────────────────── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr 1px 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .stat { padding: 16px; text-align: center; }
+    .stat-divider { background: var(--border); }
+    .stat-value { font-family: var(--mono); font-size: 18px; color: var(--accent2); font-weight: bold; }
+    .stat-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+
+    /* ─── Card ───────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* ─── Input ──────────────────────────────────────────── */
+    .input-group { display: flex; flex-direction: column; gap: 8px; }
+
+    label { font-size: 12px; color: var(--text-soft); font-family: var(--mono); letter-spacing: 1px; }
+
+    input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--dim);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--dim); }
+
+    .captcha-wrap { display: flex; justify-content: center; }
+
+    .btn-claim {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 16px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-claim:hover:not(:disabled) { background: var(--accent2); transform: translateY(-1px); }
+    .btn-claim:active:not(:disabled) { transform: translateY(0); }
+    .btn-claim:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #msg {
+      font-family: var(--mono);
+      font-size: 13px;
+      text-align: center;
+      padding: 14px;
+      border-radius: var(--radius);
+      display: none;
+      line-height: 1.6;
+    }
+
+    #msg.success { background: rgba(0,200,100,0.08); border: 1px solid rgba(0,200,100,0.3); color: #00c864; display: block; }
+    #msg.error   { background: rgba(232,0,61,0.08);  border: 1px solid rgba(232,0,61,0.3);  color: var(--accent2); display: block; }
+
+    #countdown-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 20px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    #countdown-wrap.visible { display: flex; }
+    #countdown-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; font-family: var(--mono); }
+    #countdown-timer { font-family: var(--mono); font-size: 32px; color: var(--accent); letter-spacing: 4px; }
+
+    /* ─── Offerwall ──────────────────────────────────────── */
+    .section-title {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .offerwall-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+    .ow-tabs { display: flex; border-bottom: 1px solid var(--border); }
+
+    .ow-tab {
+      flex: 1;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      text-transform: uppercase;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .ow-tab.active { color: var(--accent); background: rgba(232,0,61,0.05); border-bottom: 2px solid var(--accent); }
+    .ow-panel { display: none; }
+    .ow-panel.active { display: block; }
+    .ow-panel iframe { display: block; width: 100%; min-height: 420px; border: none; }
+
+    /* ─── Footer ─────────────────────────────────────────── */
+    footer { text-align: center; font-family: var(--mono); font-size: 11px; color: var(--dim); padding: 8px 0 24px; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    header     { animation: fadeUp 0.5s ease both; }
+    .stats-bar { animation: fadeUp 0.5s 0.1s ease both; }
+    .card      { animation: fadeUp 0.5s 0.2s ease both; }
+  </style>
+</head>
+<body>
+
+  <!-- [ADMAVEN] Popunder — 1x por sessão
+       Descomenta o bloco abaixo e cola o script do AdMaven -->
+  <script>
+    if (!sessionStorage.getItem('pop_shown')) {
+      sessionStorage.setItem('pop_shown', '1')
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          // var s = document.createElement('script')
+          // s.src = '//SEU_SCRIPT_ADMAVEN.js'   ← cola aqui o src do AdMaven
+          // document.head.appendChild(s)
+        }, 5000)
+      })
+    }
+  </script>
+
+  <div class="wrapper">
+
+    <header>
+      <p class="logo-tag">// Free Crypto //</p>
+      <h1>TRX <span>Faucet</span></h1>
+      <p class="subtitle">Claim free TRON every 60 minutes — no account needed</p>
+    </header>
+
+    <!-- [A-ADS] Banner topo — 728x90
+         Troca XXXXXXX pelo número do teu Ad Unit em a-ads.com -->
+    <div class="ad-wrap">
+      <p class="ad-label">advertisement</p>
+      <div class="ad-block">
+        <iframe src="//a-ads.com/XXXXXXX?size=728x90"
+          style="width:728px;height:90px;" scrolling="no"></iframe>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-value" id="stat-reward">0.1</div>
+        <div class="stat-label">TRX / Claim</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-value">60</div>
+        <div class="stat-label">Min Cooldown</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Claims Hoje</div>
+      </div>
+    </div>
+
+    <!-- [A-ADS] Banner meio — 300x250 (melhor CPM)
+         Troca YYYYYYY pelo número do segundo Ad Unit -->
+    <div class="ad-wrap">
+      <p class="ad-label">advertisement</p>
+      <div class="ad-block">
+        <iframe src="//a-ads.com/YYYYYYY?size=300x250"
+          style="width:300px;height:250px;" scrolling="no"></iframe>
+      </div>
+    </div>
+
+    <!-- Card Claim -->
+    <div class="card">
+      <p class="card-title">// Claim TRX</p>
+
+      <div class="input-group">
+        <label for="address">ENDEREÇO TRX (TRON)</label>
+        <input type="text" id="address" placeholder="T..."
+          maxlength="34" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <!-- hCaptcha — sitekey já atualizada com a tua -->
+      <div class="captcha-wrap">
+        <div class="h-captcha"
+          data-sitekey="393ea098-b0c8-40da-a006-62cc94fed99c"
+          data-theme="dark">
+        </div>
+      </div>
+
+      <button class="btn-claim" id="btn-claim" onclick="doClaim()">
+        → CLAIM TRX
+      </button>
+
+      <div id="msg"></div>
+
+      <div id="countdown-wrap">
+        <div id="countdown-label">Próximo claim em</div>
+        <div id="countdown-timer">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- [HILLTOPADS] Banner in-page
+         Cola o script do Hilltopads dentro da div abaixo -->
+    <div class="ad-wrap">
+      <p class="ad-label">advertisement</p>
+      <div id="hilltopads-slot">
+        <!-- [HILLTOPADS] ex: <script src="//cdn.hilltopads.com/publisher/SEU_ID.js"></script> -->
+      </div>
+    </div>
+
+    <!-- Offerwalls com abas -->
+    <div>
+      <p class="section-title">// Ganhe mais — Complete Ofertas</p>
+      <div class="offerwall-wrap">
+        <div class="ow-tabs">
+          <button class="ow-tab active" onclick="switchOW('cpalead', this)">CPALead</button>
+          <button class="ow-tab" onclick="switchOW('adgate', this)">AdGate</button>
+        </div>
+
+        <!-- [CPALEAD] Troca SEU_ID_CPALEAD pelo teu Publisher ID -->
+        <div class="ow-panel active" id="ow-cpalead">
+          <iframe
+            src="about:blank"
+            data-src="https://cpalead.com/myoffers.php?id=SEU_ID_CPALEAD"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            title="CPALead Offerwall">
+          </iframe>
+        </div>
+
+        <!-- [ADGATE] Troca SEU_ID_ADGATE pelo teu Publisher ID -->
+        <div class="ow-panel" id="ow-adgate">
+          <iframe
+            src="about:blank"
+            data-src="https://wall.adgaterewards.com/SEU_ID_ADGATE"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            title="AdGate Offerwall">
+          </iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- [A-ADS] Banner rodapé — 728x90
+         Troca ZZZZZZZ pelo número do terceiro Ad Unit -->
+    <div class="ad-wrap">
+      <p class="ad-label">advertisement</p>
+      <div class="ad-block">
+        <iframe src="//a-ads.com/ZZZZZZZ?size=728x90"
+          style="width:728px;height:90px;" scrolling="no"></iframe>
+      </div>
+    </div>
+
+    <footer>
+      <p>Powered by <a href="https://faucetpay.io" target="_blank">FaucetPay</a> &nbsp;·&nbsp; Built with Node.js</p>
+      <p style="margin-top:6px">Crypto involves risk. Never invest what you can't afford to lose.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // ─── Offerwall tabs ───────────────────────────────────────
+    function switchOW(id, btn) {
+      document.querySelectorAll('.ow-tab').forEach(t => t.classList.remove('active'))
+      document.querySelectorAll('.ow-panel').forEach(p => p.classList.remove('active'))
+      btn.classList.add('active')
+      const panel = document.getElementById('ow-' + id)
+      panel.classList.add('active')
+      // Lazy load — só carrega o iframe quando a aba é aberta
+      const iframe = panel.querySelector('iframe')
+      if (iframe && iframe.src === 'about:blank' && iframe.dataset.src) {
+        iframe.src = iframe.dataset.src
+      }
+    }
+
+    // Carrega o primeiro offerwall ao entrar
+    window.addEventListener('DOMContentLoaded', () => {
+      const first = document.querySelector('#ow-cpalead iframe')
+      if (first && first.dataset.src) first.src = first.dataset.src
+    })
+
+    // ─── Countdown ───────────────────────────────────────────
+    let countdownInterval = null
+    let nextClaimAt = null
+
+    function tickCountdown() {
+      if (!nextClaimAt) return
+      const diff = nextClaimAt - Date.now()
+      if (diff <= 0) {
+        clearInterval(countdownInterval)
+        document.getElementById('countdown-wrap').classList.remove('visible')
+        document.getElementById('btn-claim').disabled = false
+        return
+      }
+      const h = String(Math.floor(diff / 3600000)).padStart(2, '0')
+      const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0')
+      const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0')
+      document.getElementById('countdown-timer').textContent = `${h}:${m}:${s}`
+    }
+
+    function iniciarCountdown(ts) {
+      nextClaimAt = ts
+      document.getElementById('countdown-wrap').classList.add('visible')
+      document.getElementById('btn-claim').disabled = true
+      clearInterval(countdownInterval)
+      tickCountdown()
+      countdownInterval = setInterval(tickCountdown, 1000)
+    }
+
+    function setMsg(type, text) {
+      const el = document.getElementById('msg')
+      el.className = type
+      el.innerHTML = text
+    }
+
+    // ─── Claim ───────────────────────────────────────────────
+    async function doClaim() {
+      const address = document.getElementById('address').value.trim()
+      const btn = document.getElementById('btn-claim')
+      const captchaResponse = hcaptcha.getResponse()
+
+      if (!address) { setMsg('error', 'Informe o endereço TRX.'); return }
+      if (!captchaResponse) { setMsg('error', 'Complete o captcha primeiro.'); return }
+
+      btn.disabled = true
+      btn.textContent = '...'
+      setMsg('', '')
+
+      try {
+        const res = await fetch('/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address, captchaToken: captchaResponse })
+        })
+        const data = await res.json()
+
+        if (data.success) {
+          setMsg('success', `✓ ${data.amount / 1000000} TRX enviado!<br><small>TX: ${data.tx_hash || 'pendente'}</small>`)
+          iniciarCountdown(data.next_claim_at)
+          btn.textContent = '→ CLAIM TRX'
+        } else {
+          setMsg('error', `✕ ${data.message}`)
+          if (data.next_claim_at) {
+            iniciarCountdown(data.next_claim_at)
+          } else {
+            btn.disabled = false
+            btn.textContent = '→ CLAIM TRX'
+          }
+        }
+      } catch (e) {
+        setMsg('error', 'Erro de rede. Tente novamente.')
+        btn.disabled = false
+        btn.textContent = '→ CLAIM TRX'
+      }
+
+      hcaptcha.reset()
+    }
+
+    // ─── Persistência do endereço ────────────────────────────
+    window.addEventListener('load', () => {
+      const saved = localStorage.getItem('trx_address')
+      if (saved) {
+        document.getElementById('address').value = saved
+        fetch(`/status/${saved}`)
+          .then(r => r.json())
+          .then(data => {
+            if (!data.can_claim && data.next_claim_at) iniciarCountdown(data.next_claim_at)
+          }).catch(() => {})
+      }
+      document.getElementById('address').addEventListener('input', e => {
+        localStorage.setItem('trx_address', e.target.value.trim())
+      })
+    })
+  </script>
+</body>
+</html>
